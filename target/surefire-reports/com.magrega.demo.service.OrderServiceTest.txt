@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.magrega.demo.service.OrderServiceTest
+-------------------------------------------------------------------------------
+Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.094 s -- in com.magrega.demo.service.OrderServiceTest

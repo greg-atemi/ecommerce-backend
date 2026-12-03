@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaymentService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DemoApp</a> &gt; <a href="index.source.html" class="el_package">com.magrega.demo.service</a> &gt; <span class="el_source">PaymentService.java</span></div><h1>PaymentService.java</h1><pre class="source lang-java linenums">package com.magrega.demo.service;
+
+import com.magrega.demo.dto.payment.CreatePaymentDTO;
+import com.magrega.demo.dto.payment.ApprovePaymentDTO;
+import com.magrega.demo.model.Order;
+import com.magrega.demo.model.OrderItem;
+import com.magrega.demo.model.Payment;
+import com.magrega.demo.model.Product;
+import com.magrega.demo.model.enums.PaymentMethod;
+import com.magrega.demo.model.enums.PaymentStatus;
+import com.magrega.demo.repository.OrderRepo;
+import com.magrega.demo.repository.PaymentRepo;
+import com.magrega.demo.repository.ProductRepo;
+import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+<span class="fc" id="L23">public class PaymentService</span>
+{
+    @Autowired
+    private PaymentRepo paymentRepo;
+
+    @Autowired
+    private OrderRepo orderRepo;
+
+    @Autowired
+    private ProductRepo productRepo;
+
+    public List&lt;Payment&gt; getAllPayments()
+    {
+<span class="fc" id="L36">        return paymentRepo.findAll();</span>
+    }
+
+    public Payment getPaymentById(int id)
+    {
+<span class="fc" id="L41">        return paymentRepo.findById(id).orElse(null);</span>
+    }
+
+    @Transactional
+    public Payment createPayment(CreatePaymentDTO request) {
+
+<span class="fc" id="L47">        Order order = orderRepo.findById(request.getOrderId())</span>
+<span class="fc" id="L48">                .orElseThrow(() -&gt; new RuntimeException(&quot;Order not found&quot;));</span>
+
+        // 🚫 Prevent duplicate payment
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        if (order.getPaymentStatus() == PaymentStatus.PAID) {</span>
+<span class="nc" id="L52">            throw new RuntimeException(&quot;Order already paid&quot;);</span>
+        }
+
+<span class="fc" id="L55">        Payment payment = new Payment();</span>
+<span class="fc" id="L56">        payment.setOrder(order);</span>
+<span class="fc" id="L57">        payment.setPaymentMethod(PaymentMethod.MPESA);</span>
+
+<span class="fc" id="L59">        BigDecimal requestAmount = request.getAmount();</span>
+
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (requestAmount.compareTo(order.getTotalAmount()) != 0) {</span>
+<span class="fc" id="L62">            throw new RuntimeException(&quot;Payment amount does not match order total&quot;);</span>
+        }
+
+<span class="fc" id="L65">        payment.setAmount(requestAmount);</span>
+<span class="fc" id="L66">        payment.setTransactionReference(request.getTransactionReference());</span>
+<span class="fc" id="L67">        payment.setPaidAt(LocalDateTime.now());</span>
+
+<span class="fc" id="L69">        paymentRepo.save(payment);</span>
+
+        // ✅ Mark order as PAID
+<span class="fc" id="L72">        order.setPaymentStatus(PaymentStatus.PAID);</span>
+<span class="fc" id="L73">        orderRepo.save(order);</span>
+
+        // ✅ Reduce stock
+<span class="fc" id="L76">        reduceInventory(order);</span>
+
+<span class="fc" id="L78">        return payment;</span>
+    }
+
+    public void reduceInventory(Order order) {
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        for (OrderItem item : order.getItems()) {</span>
+<span class="fc" id="L83">            Product product = item.getProduct(); // assume each OrderItem has a Product</span>
+<span class="fc" id="L84">            int newStock = product.getQuantity() - item.getQuantity();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            if (newStock &lt; 0) {</span>
+<span class="fc" id="L86">                throw new RuntimeException(&quot;Not enough stock for product: &quot; + product.getName());</span>
+            }
+<span class="fc" id="L88">            product.setQuantity(newStock);</span>
+<span class="fc" id="L89">            productRepo.save(product);</span>
+<span class="fc" id="L90">        }</span>
+<span class="fc" id="L91">    }</span>
+
+    @Transactional
+    public Payment approvePaymentAndReduceStock(ApprovePaymentDTO request) {
+
+<span class="fc" id="L96">        Order order = orderRepo.findById(request.getOrderId())</span>
+<span class="fc" id="L97">                .orElseThrow(() -&gt; new RuntimeException(&quot;Order not found&quot;));</span>
+
+<span class="fc" id="L99">        Payment payment = paymentRepo.findByOrder(order)</span>
+<span class="fc" id="L100">                .orElseThrow(() -&gt; new RuntimeException(&quot;Payment not found&quot;));</span>
+
+        // 🚫 Prevent double processing
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (order.getPaymentStatus() == PaymentStatus.PAID) {</span>
+<span class="fc" id="L104">            throw new RuntimeException(&quot;Payment already approved&quot;);</span>
+        }
+
+        // ✅ Update payment
+<span class="fc" id="L108">        payment.setPaidAt(LocalDateTime.now());</span>
+
+        // ✅ Update order
+<span class="fc" id="L111">        order.setPaymentStatus(PaymentStatus.PAID);</span>
+
+        // ✅ Reduce stock
+<span class="fc" id="L114">        reduceInventory(order);</span>
+
+<span class="fc" id="L116">        return paymentRepo.save(payment);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProductController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">DemoApp</a> &gt; <a href="index.source.html" class="el_package">com.magrega.demo.controller</a> &gt; <span class="el_source">ProductController.java</span></div><h1>ProductController.java</h1><pre class="source lang-java linenums">package com.magrega.demo.controller;
+
+import com.magrega.demo.dto.product.ProductDTO;
+import com.magrega.demo.model.Product;
+import com.magrega.demo.service.ProductService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@CrossOrigin
+@RestController
+@RequestMapping(&quot;/api&quot;)
+<span class="fc" id="L20">public class ProductController</span>
+{
+    @Autowired
+    ProductService service;
+
+    @GetMapping(&quot;/products&quot;)
+    @Operation(summary = &quot;Get all products&quot;, description = &quot;Returns a paginated list of all products&quot;)
+    @ApiResponses({
+            @ApiResponse(responseCode = &quot;200&quot;, description = &quot;Products retrieved successfully&quot;),
+            @ApiResponse(responseCode = &quot;500&quot;, description = &quot;Internal server error&quot;)
+    })
+    public ResponseEntity&lt;List&lt;Product&gt;&gt; getProducts(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice) {
+
+<span class="pc bpc" id="L37" title="4 of 8 branches missed.">        if (search != null || category != null || minPrice != null || maxPrice != null) {</span>
+<span class="nc" id="L38">            return new ResponseEntity&lt;&gt;(</span>
+<span class="nc" id="L39">                    service.searchProducts(search, category, minPrice, maxPrice),</span>
+                    HttpStatus.OK
+            );
+        }
+<span class="fc" id="L43">        return new ResponseEntity&lt;&gt;(service.getProducts(), HttpStatus.OK);</span>
+    }
+
+    @GetMapping(&quot;/products/{id}&quot;)
+    public ResponseEntity&lt;Product&gt; getProductById(@PathVariable int id)
+    {
+<span class="fc" id="L49">        Product product = service.getProductById(id);</span>
+
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (product != null)</span>
+        {
+<span class="fc" id="L53">            return new ResponseEntity&lt;&gt;(product, HttpStatus.OK);</span>
+        }
+        else{
+<span class="fc" id="L56">            return new ResponseEntity&lt;&gt;(HttpStatus.NOT_FOUND);</span>
+        }
+    }
+
+    @DeleteMapping(&quot;/products/{id}&quot;)
+    public void deleteProductById(@PathVariable int id)
+    {
+<span class="fc" id="L63">        service.deleteProductById(id);</span>
+<span class="fc" id="L64">    }</span>
+
+    @PostMapping(&quot;/products&quot;)
+    public ResponseEntity&lt;?&gt; addProduct(@RequestBody ProductDTO dto)
+    {
+<span class="fc" id="L69">        service.addProduct(dto);</span>
+<span class="fc" id="L70">        return ResponseEntity.status(HttpStatus.CREATED).build();</span>
+    }
+
+    @PutMapping(&quot;/products&quot;)
+    public void updateProduct(@RequestBody Product product)
+    {
+<span class="fc" id="L76">        service.updateProduct(product);</span>
+<span class="fc" id="L77">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
